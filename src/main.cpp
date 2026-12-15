@@ -28,6 +28,14 @@ struct CircularBuffer {
         curr++;
         if (curr >= buffer.size()) curr = 0;
     }
+
+    auto end() {
+        return buffer.end();
+    }
+
+    auto begin() const {
+        return buffer.begin();
+    }
 };
 
 enum class BulletTypes {
