@@ -24,7 +24,7 @@ struct CircularBuffer {
     }
     
     void push(T item) {
-        CircularBuffer[curr] = item;
+        buffer[curr] = item;
         curr++;
         if (curr >= buffer.size()) curr = 0;
     }
@@ -33,8 +33,16 @@ struct CircularBuffer {
         return buffer.end();
     }
 
-    auto begin() const {
+    auto begin() {
         return buffer.begin();
+    }
+
+    auto begin() const {
+        return buffer.cbegin();
+    }
+
+    auto end() const {
+        return buffer.cend();
     }
 };
 
@@ -52,8 +60,20 @@ typedef struct BulletMetaData {
 
 typedef struct Bullet {
     Vector2 position = {0.0f, 0.0f};
+    Vector2 velocity = {0.0f, 0.0f};
     BulletTypes type = BulletTypes::UNINITIALIZED;
 } Bullet;
+
+BulletMetaData bulletMetaDataRegister[static_cast<size_t>(BulletTypes::TYPECOUNT)] = {};
+auto bulletBuffer = CircularBuffer<Bullet>(512);
+
+void InitAllBulletTypes() {
+
+    size_t id = static_cast<size_t>(BulletTypes::FRIENDLY_RED);
+    bulletMetaDataRegister[id].texture = LoadTextureSafe("assets/bullets/basicred.png");
+    bulletMetaDataRegister[id].radius = 4.0f;
+
+}
 
 
 typedef struct Player {
@@ -77,6 +97,22 @@ void HandlePlayerInput(Player &player) {
     if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)) {
         player.position.y += player.speed * dt;
     }
+
+    if (IsKeyDown(KEY_Z)) {
+        
+        Bullet bullet = { };
+        bullet.position = player.position;
+        bullet.type = BulletTypes::FRIENDLY_RED;
+
+        bullet.velocity = {480.0f, -480.0f};
+        bulletBuffer.push(bullet);
+
+        bullet.velocity = {0.0f, -600.0f};
+        bulletBuffer.push(bullet);
+
+        bullet.velocity = {-480.0f, -480.0f};
+        bulletBuffer.push(bullet);
+    }
 }
 
 
@@ -93,11 +129,18 @@ int main(void) {
     camera.rotation = 0.0f;
     camera.zoom = 1.0f;
 
+    InitAllBulletTypes();
 
     while (!WindowShouldClose()) {
 
         float dt = GetFrameTime();
         HandlePlayerInput(player);
+
+        for (auto& bullet : bulletBuffer) {
+            bullet.position.x += bullet.velocity.x * dt;
+            bullet.position.y += bullet.velocity.y * dt;
+        }
+
 
         BeginDrawing();
         ClearBackground(BLACK);
@@ -105,6 +148,13 @@ int main(void) {
         BeginMode2D(camera);
 
             DrawRectangleV(player.position, player.size, RED); 
+
+            for (const auto& bullet : bulletBuffer) {
+                if (bullet.type == BulletTypes::UNINITIALIZED) continue;
+
+                DrawTextureV(bulletMetaDataRegister[static_cast<size_t>(bullet.type)].texture, bullet.position, WHITE);
+            }
+
 
         EndMode2D();
 
