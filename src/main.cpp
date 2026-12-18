@@ -53,33 +53,46 @@ enum class BulletTypes {
     TYPECOUNT
 };
 
-typedef struct BulletMetaData {
+struct BulletMetaData {
     float radius = 1.0f;
     Texture2D texture;
-} BulletMetaData;
+};
 
-typedef struct Bullet {
+struct Bullet {
     Vector2 position = {0.0f, 0.0f};
     Vector2 velocity = {0.0f, 0.0f};
     BulletTypes type = BulletTypes::UNINITIALIZED;
-} Bullet;
+};
 
 BulletMetaData bulletMetaDataRegister[static_cast<size_t>(BulletTypes::TYPECOUNT)] = {};
-auto bulletBuffer = CircularBuffer<Bullet>(512);
+
+inline BulletMetaData& GetBulletMetaData(BulletTypes type) {
+    return bulletMetaDataRegister[static_cast<size_t>(type)];
+}
 
 void InitAllBulletTypes() {
 
-    size_t id = static_cast<size_t>(BulletTypes::FRIENDLY_RED);
-    bulletMetaDataRegister[id].texture = LoadTextureSafe("assets/bullets/basicred.png");
-    bulletMetaDataRegister[id].radius = 4.0f;
+    BulletMetaData& friendlyRed = GetBulletMetaData(BulletTypes::FRIENDLY_RED);
+    friendlyRed.texture = LoadTextureSafe("assets/bullets/basicred.png");
+    friendlyRed.radius = 4.0f;
 
 }
+auto bulletBuffer = CircularBuffer<Bullet>(512);
 
+struct EnemyMetaData {
+    float initialHealth = 0.0f;
+    Texture2D texture;
+};
+
+struct Enemy {
+    float health = 0.0f;
+};
 
 typedef struct Player {
     float speed = 240.0f;
     Vector2 position = {0.0f, 0.0f};
     Vector2 size = {20.0f, 20.0f};
+    Texture2D texture;
 } Player;
 
 void HandlePlayerInput(Player &player) {
@@ -98,7 +111,7 @@ void HandlePlayerInput(Player &player) {
         player.position.y += player.speed * dt;
     }
 
-    if (IsKeyDown(KEY_Z)) {
+    if (IsKeyDown(KEY_SPACE)) {
         
         Bullet bullet = { };
         bullet.position = player.position;
@@ -115,7 +128,6 @@ void HandlePlayerInput(Player &player) {
     }
 }
 
-
 int main(void) {
     const int32_t screenWidth = 1280;
     const int32_t screenHeight = 720;
@@ -124,6 +136,7 @@ int main(void) {
     SetTargetFPS(165);
 
     Player player = {};
+    player.texture = LoadTextureSafe("assets/entities/redmage.png");
     Camera2D camera = {};
     camera.offset = {(screenWidth - player.size.x) / 2, (screenHeight - player.size.y) / 2};
     camera.rotation = 0.0f;
@@ -147,12 +160,12 @@ int main(void) {
 
         BeginMode2D(camera);
 
-            DrawRectangleV(player.position, player.size, RED); 
+            DrawTextureCenterEx(player.texture, player.position, 0.0f, 4.0f, WHITE); 
 
             for (const auto& bullet : bulletBuffer) {
                 if (bullet.type == BulletTypes::UNINITIALIZED) continue;
 
-                DrawTextureV(bulletMetaDataRegister[static_cast<size_t>(bullet.type)].texture, bullet.position, WHITE);
+                DrawTextureCenterEx(GetBulletMetaData(bullet.type).texture, bullet.position, 0.0f, 4.0f, WHITE);
             }
 
 
